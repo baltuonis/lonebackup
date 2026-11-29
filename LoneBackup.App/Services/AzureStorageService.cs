@@ -26,9 +26,10 @@ public class AzureStorageService
 
         Console.WriteLine("Uploading to Azure Storage: " + filePath);
         var blobClient = _client.GetBlobClient(filePath);
-        // TODO: make tier configurable
-        // await blobClient.UploadAsync(zippedFileStream, accessTier: AccessTier.Cool);
-        await blobClient.UploadAsync(zippedFileStream);
+        await blobClient.UploadAsync(zippedFileStream, new BlobUploadOptions
+        {
+            AccessTier = new AccessTier(_appConfig.AccessTier)
+        });
         Console.WriteLine("Upload complete");
     }
 
@@ -47,7 +48,12 @@ public class AzureStorageService
         var deletedCount = 0;
         long deletedBytes = 0;
 
-        await foreach (var blobItem in _client.GetBlobsAsync(cancellationToken: ct))
+        // Only clean up our own folder; the container may hold other data.
+        var prefix = string.IsNullOrWhiteSpace(_appConfig.AzureFolder)
+            ? null
+            : _appConfig.AzureFolder.TrimEnd('/') + "/";
+
+        await foreach (var blobItem in _client.GetBlobsAsync(prefix: prefix, cancellationToken: ct))
         {
             if (!(blobItem.Properties.LastModified < dateBefore)) continue;
 

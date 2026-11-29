@@ -4,7 +4,8 @@
   "AzureStorageFolder": "folder",
   "ArchivePassword": "abcd",
   "Storage": {
-    "DeleteOlderThanDays": 31
+    "DeleteOlderThanDays": 31,
+    "AccessTier": "Cool"
   },
   "MySQL": {
     "Host": "localhost",

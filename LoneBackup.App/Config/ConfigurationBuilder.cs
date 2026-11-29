@@ -31,6 +31,7 @@ namespace LoneBackup.App.Config
             var mySqlUser = GetConfigString("MySQL:User");
             var mySqlPwd = GetConfigString("MySQL:Pwd");
             var deleteOlderThanDays = GetConfigInt("Storage:DeleteOlderThanDays");
+            var accessTier = GetConfigString("Storage:AccessTier") ?? "Cool";
             var mysqlDatabases = GetConfigStringArray("MySQL:Databases");
             var createLocalFile = Convert.ToBoolean(GetConfigString("CreateLocalFile"));
 
@@ -40,7 +41,7 @@ namespace LoneBackup.App.Config
             }
 
             var config = new AppConfig(azureConnectionString, azureStorageContainer, azureStorageFolder, archivePassword, 
-                mySqlHost, mySqlPort, mySqlUser, mySqlPwd, mysqlDatabases, createLocalFile, deleteOlderThanDays);
+                mySqlHost, mySqlPort, mySqlUser, mySqlPwd, mysqlDatabases, createLocalFile, deleteOlderThanDays, accessTier);
             
             return config;
         }

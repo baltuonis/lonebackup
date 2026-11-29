@@ -15,11 +15,12 @@ namespace LoneBackup.App
         public string[] Databases { get; }
         public bool CreateLocalFile { get; }
         public int DeleteOlderThanDays { get; }
+        public string AccessTier { get; }
 
         public AppConfig(string azureConnectionString, string azureContainer, string azureFolder,
             string archivePassword,
             string dbHost, string dbPort, string dbUser, string dbPassword, string[] databases, bool createLocalFile,
-            int deleteOlderThanDays)
+            int deleteOlderThanDays, string accessTier)
         {
             AzureConnectionString = azureConnectionString;
             AzureContainer = azureContainer;
@@ -32,6 +33,7 @@ namespace LoneBackup.App
             Databases = databases;
             CreateLocalFile = createLocalFile;
             DeleteOlderThanDays = deleteOlderThanDays;
+            AccessTier = accessTier;
         }
     }
 }
