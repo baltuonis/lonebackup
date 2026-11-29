@@ -1,49 +1,52 @@
+# Builds the single-file linux-x64 executable.
+# - push of a tag v*: creates a draft GitHub release with lonebackup-x64 attached (publish it by hand)
+# - manual run: build and checks only, no release
+name: Upload Release Asset
+
 on:
   push:
-    # Sequence of patterns matched against refs/tags
     tags:
-      - 'v*' # Push events to matching v*, i.e. v1.0, v20.15.10
+      - 'v*'
   workflow_dispatch:
 
-name: Upload Release Asset
+permissions:
+  contents: write
 
 jobs:
   build:
-    name: Upload Release Asset
-    runs-on: ubuntu-latest
+    name: Build and upload release asset
+    # Pinned: ubuntu-latest (26.04, GCC 15) marks the executable as needing x86-64-v3 (AVX2), so it fails with
+    # "CPU ISA level is lower than required" on older CPUs such as the Pentium G3240. 24.04 builds baseline x86-64.
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout code
-        uses: actions/checkout@master
-       
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v1
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.*
-          
+          dotnet-version: 8.0.x
+
       - name: Create linux executable
+        run: sh ./publish-linux.sh
+
+      - name: Check the executable runs on baseline x86-64
         run: |
-          chmod +x ./publish-linux.sh
-          ./publish-linux.sh
-        shell: bash
-        
-      - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1.0.0
+          f=./LoneBackup.App/publish/lonebackup-x64
+          readelf -n "$f" | grep -i "isa needed" || true
+          if readelf -n "$f" | grep -qiE "x86-64-v[234]"; then
+            echo "::error::$f requires a newer x86-64 ISA level than baseline"
+            exit 1
+          fi
+          "$f" --help > /dev/null
+          sha256sum "$f"
+
+      - name: Create draft release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ github.ref }}
-          release_name: Release ${{ github.ref }}
-          draft: true
-          prerelease: false
-          
-      - name: Upload Release Asset
-        id: upload-release-asset
-        uses: actions/upload-release-asset@v1.0.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }} # This pulls from the CREATE RELEASE step above, referencing it's ID to get its outputs object, which include a `upload_url`. See this blog post for more info: https://jasonet.co/posts/new-features-of-github-actions/#passing-data-to-future-steps 
-          asset_path: ./LoneBackup.App/publish/lonebackup-x64
-          asset_name: lonebackup-x64
-          asset_content_type: application/x-elf
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          f=./LoneBackup.App/publish/lonebackup-x64
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$f" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$f" --draft --title "Release $GITHUB_REF_NAME" --notes ""
+          fi
